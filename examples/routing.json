@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "policy_ref": "example-v1",
+  "mode": "adaptive",
+  "task": {"task_id": "filter", "role": "spoke", "kind": "filter", "difficulty": 1, "risk": 1},
+  "separation": "session",
+  "implementers": null,
+  "policy": {
+    "roles": {
+      "spoke": {
+        "requested": {"vendor": "North", "model": "standard", "effort": "high"},
+        "alternatives": [{"vendor": "West", "model": "small", "effort": "low"}],
+        "require_observation": true,
+        "reason": "Local synthetic check"
+      }
+    },
+    "tasks": {}
+  },
+  "capabilities": [
+    {"vendor": "North", "model": "standard", "effort": "high", "selectable": true, "observable": true, "additional_cost": 0},
+    {"vendor": "West", "model": "small", "effort": "low", "selectable": true, "observable": true, "additional_cost": 0}
+  ],
+  "levels": [
+    {"vendor": "North", "model": "standard", "effort": "high", "tier": 3},
+    {"vendor": "West", "model": "small", "effort": "low", "tier": 1}
+  ],
+  "history": [
+    {"run_id": "previous", "role": "spoke", "kind": "filter", "difficulty": 1, "risk": 1,
+     "profile": {"vendor": "West", "model": "small", "effort": "low"}, "passed": true,
+     "missed": true, "cost": 3, "elapsed_ms": 37}
+  ]
+}

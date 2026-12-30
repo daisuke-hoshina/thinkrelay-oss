@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "target": "alpha",
+  "inventory_complete": true,
+  "projects": [
+    {
+      "id": "alpha",
+      "root": "/work/alpha",
+      "store": "/state/alpha",
+      "inbox": "/mail/alpha",
+      "watch": "/work/alpha",
+      "notify": "channel-a"
+    },
+    {
+      "id": "beta",
+      "root": "/work/beta",
+      "store": "/state/beta",
+      "inbox": "/mail/beta",
+      "watch": "/work/beta",
+      "notify": "channel-b"
+    }
+  ],
+  "hooks": [
+    {"scope": "global", "guard": "before", "destination": "current"}
+  ]
+}

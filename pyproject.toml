@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thinkrelay"
+version = "1.0.0b1"
+description = "Coordinate AI coding agents with local handoffs, scoped approvals and independent review"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = []
+classifiers = ["Operating System :: POSIX :: Linux", "Development Status :: 4 - Beta"]
+
+[project.scripts]
+thinkrelay = "thinkrelay.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["thinkrelay*"]
+namespaces = false

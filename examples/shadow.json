@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "frames": [
+    {
+      "sequence": 1,
+      "withdrawn": false,
+      "conflict": false,
+      "review": "none",
+      "tasks": [
+        {"state": "running", "artifact": false, "evidence": false, "bound": false, "observation": "unknown", "required": false}
+      ],
+      "reference": {"complete": false, "uncollected": 1}
+    },
+    {
+      "sequence": 2,
+      "withdrawn": false,
+      "conflict": false,
+      "review": "pass",
+      "tasks": [
+        {"state": "verified", "artifact": true, "evidence": true, "bound": true, "observation": "unknown", "required": false}
+      ],
+      "reference": {"complete": true, "uncollected": 0}
+    }
+  ]
+}
