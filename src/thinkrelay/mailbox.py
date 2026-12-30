@@ -145,6 +145,16 @@ def _snapshot(log, pair):
             joined[sender] = entry
             continue
         rid = entry["request_id"]
+        if kind == "stage":
+            owner_event = entry["op"] in ("resume", "codex_reserved", "codex_reviewed", "codex_failed")
+            _require((rid, "request") in events and "stage_plan" in events[rid, "request"]
+                     and sender == (_TP if owner_event else _HUB), "invalid_stage_history")
+            if entry["op"] in ("blocked", "codex_failed"):
+                jobs[rid]["stage_hold"] = {k: entry["info"][k] for k in ("reason", "reasons", "slot", "phase")
+                                           if k in entry["info"]}
+            if entry["op"] in ("started", "submit", "review"):
+                jobs[rid]["stage_worker_reported"] = True
+            continue
         if kind == "worker":
             worker_control.apply(jobs.get(rid), entry, events)
             continue
@@ -295,6 +305,9 @@ def _once(root, action, req, actor, *, before_append=None, request_guard=None):
         else:
             pair = _pair(data, config, stopped, actor)
         role = actor["role"]
+        if data.get("manual_setup", {}).get("stage"):
+            # Stage requests and reports are generated inside stage transactions.
+            _require(action not in ("request", "reply", "direct", "worker"), "stage_protocol_required")
         if action == "plan":
             check()
             return dict(status="plan", pair_id=pair, scope="local_text_only",

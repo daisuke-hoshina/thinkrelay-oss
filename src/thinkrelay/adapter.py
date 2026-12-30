@@ -204,6 +204,8 @@ def verified_receipt(fd, run_id, *, result=False):
         reply = dict(output=raw.decode(), records=samples,
             session_digest=record["session_digest"], begin_ns=record["begin_ns"],
             end_ns=record["end_ns"])
+        if "tool_uses" in record:
+            reply["tool_uses"] = record["tool_uses"]
         if "claude_notices" in record:
             reply["claude_notices"] = record["claude_notices"]
         _, expected = _proof(job, reply)
@@ -258,6 +260,13 @@ _CLAUDE_NOTICES = frozenset({"before_init_status", "after_init_status", "before_
 
 def _proof(item, reply):
     notices = None
+    # Old receipts without the event count remain readable. A Desktop Codex
+    # review must explicitly establish the count from this execution.
+    tools = None
+    if isinstance(reply, dict) and "tool_uses" in reply:
+        reply = reply.copy()
+        tools = reply.pop("tool_uses")
+        require(item["adapter"] == "codex" and type(tools) is int and tools == 0, "tool_attempt")
     if isinstance(reply, dict) and "claude_notices" in reply:
         reply = reply.copy()
         notices = reply.pop("claude_notices")
@@ -277,6 +286,8 @@ def _proof(item, reply):
                                 minimum=item["minimum_observation"])
     proof.update(session_digest=reply["session_digest"], artifact_sha256=digest(raw),
                  approval=item["approval"])
+    if tools is not None:
+        proof["tool_uses"] = tools
     if notices:
         proof["claude_notices"] = notices
     return raw, proof

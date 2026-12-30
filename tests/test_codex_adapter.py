@@ -180,7 +180,8 @@ class CodexAdapterTests(unittest.TestCase):
 
     def test_one_turn_is_bound_to_both_observations(self):
         result = self.exchange()
-        self.assertEqual(set(result), {"output", "begin_ns", "end_ns", "session_digest", "records"})
+        self.assertEqual(set(result), {"output", "begin_ns", "end_ns", "session_digest", "records", "tool_uses"})
+        self.assertEqual(result["tool_uses"], 0)
         self.assertEqual(result["output"], "結果")
         self.assertEqual(result["session_digest"], sha256(b"private-session").hexdigest())
         self.receive.assert_called_once_with()

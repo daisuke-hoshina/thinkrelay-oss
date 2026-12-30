@@ -59,13 +59,17 @@ def _snapshot(folder, archive):
     return digest(encode([str(folder), identity, manifest]))
 
 
-def create(root, sessions, project, invite, language):
+def create(root, sessions, project, invite, language, *, stage=False):
     folder, archive = _paths(root, project, invite)
     require(not os.path.lexists(folder), "workspace_exists")
     bundle = _package()
     _create(sessions, archive.name, bundle)
+    if stage:
+        from .stage import INSTRUCTIONS as instructions
+    else:
+        instructions = INSTRUCTIONS
     manual.write_invitation(root, project, invite, folder, archive, digest(bundle),
-                            INSTRUCTIONS.encode(), language=language)
+                            instructions.encode(), language=language, stage=stage)
     return folder, _snapshot(folder, archive)
 
 

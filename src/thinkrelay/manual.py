@@ -38,7 +38,7 @@ def invitation(root, owner):
     return digest(encode(["manual-v1", owner["project_id"], owner["registration_id"]]))
 
 
-def _actor(root, project, invite, session, *, enroll):
+def _actor(root, project, invite, session, *, enroll, stage=False):
     # A local session id helps detect a different conversation. It is not a
     # signed identity. The selected directory and user opt-in are also required.
     require(identifier(session), "open_in_claude_code")
@@ -54,6 +54,8 @@ def _actor(root, project, invite, session, *, enroll):
         current = digest(encode(["manual-v1", project, tp["registration_id"]]))
         require(hmac.compare_digest(invite, current), "partner_changed")
         managed = data.get("manual_setup")
+        if enroll:
+            require((managed or {}).get("stage", False) is stage, "wrong_connection_mode")
         if managed is not None:
             require(managed["partner"] == tp["registration_id"], "partner_changed")
         require(config["roles"][_HUB]["adapter"] == "claude-code", "wrong_adapter")
@@ -219,17 +221,23 @@ def participant(root, project, invite, session, args, stream):
     direct = ((cmd == "change" and len(args) == 4)
               or (cmd == "worker" and len(args) in (4, 5))
               or (cmd in ("resume", "stopped", "wait-update") and len(args) == 3))
-    require(tp_approval or direct or (len(args) == 1 and cmd in ("start", "wait", "status")) or
+    stage_start = tuple(args) == ("start", "--stage")
+    stage_action = cmd == "stage" and len(args) == 3
+    require(stage_start or stage_action or tp_approval or direct or (len(args) == 1 and cmd in ("start", "wait", "status")) or
             (len(args) == 2 and cmd in ("take", "ack", "ack-stop", "reply", "stop")), "invalid_action")
-    actor = _actor(root, project, invite, session, enroll=cmd == "start")
+    actor = _actor(root, project, invite, session, enroll=cmd == "start", stage=stage_start)
     bound = attach(root, actor, join=cmd == "start" and not tp_approval)
+    if stage_action:
+        from .stage import command
+        return command(root, bound, args[1], args[2], stream)
     if direct:
         from .direct_commands import hub_update
         return hub_update(root, bound, args, stream)
     if cmd == "start":
         if tp_approval:
             manual_approval.join_with_tp_approval(root, bound)
-        return dict(status="hub_ready", scope="local_text_only", tp_approval=tp_approval,
+        return dict(status="hub_ready", scope="stage" if stage_start else "local_text_only",
+                    tp_approval=tp_approval,
                     launch_authorized=False)
     if cmd == "wait":
         return _listen(root, bound, invite)
@@ -323,14 +331,14 @@ def check_location(root, folder):
 
 
 def write_invitation(root, project, invite, folder, archive, pin, instructions, *,
-                     language=None, conversation=None):
+                     language=None, conversation=None, stage=False):
     """Also used before committing a newly prepared registration under the project lock."""
     check_location(root, folder)
     require(not os.path.lexists(folder), "workspace_exists")
     require(archive.resolve() == archive and archive.is_file()
             and digest(archive.read_bytes()) == pin, "build_changed")
     from .startup import guide
-    start = guide(explicit=language, conversation=conversation)
+    start = guide(explicit=language, conversation=conversation, stage=stage)
     settings = encode(_OPTIONS) + b"\n"
     command = _LAUNCHER.format(folder=str(folder), archive=str(archive), pin=pin,
                                 root=str(root), project=project, invite=invite,

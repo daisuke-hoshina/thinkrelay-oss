@@ -50,7 +50,11 @@ def _inspect(data, sessions, project, joined, jobs, *, ended=False):
         return _report(connection="joining", outstanding=unresolved)
     listener = manual._session_status(data, sessions, project)["listener"]
     enabled = joined["hub"].get("tp_profile") == manual_approval.profile()
-    return _report(connection="paired", listener=listener, outstanding=unresolved, tp_approval=enabled)
+    stage = (setup or {}).get("stage") is True
+    report = _report(connection="paired", listener=listener, outstanding=unresolved, tp_approval=enabled or stage)
+    if stage:
+        report.update(stage=True, tp_approval=False)
+    return report
 
 
 def require_ready(data, sessions, joined, jobs, *, project):

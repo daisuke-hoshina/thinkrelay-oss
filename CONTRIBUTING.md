@@ -21,7 +21,7 @@ umask 077
 export SOURCE_DATE_EPOCH=1798592400
 mkdir dist
 python3 -IB -m pip wheel --no-index --no-cache-dir --no-deps --no-build-isolation --wheel-dir dist .
-wheel=dist/thinkrelay-1.0.0b1-py3-none-any.whl
+wheel=dist/thinkrelay-1.0.0b7-py3-none-any.whl
 hash=$(sha256sum "$wheel" | cut -d' ' -f1)
 python3 -IBS install.py --wheel "$wheel" --sha256 "$hash" --bundle dist/thinkrelay-install.pyz
 ```

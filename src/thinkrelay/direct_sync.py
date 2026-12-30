@@ -111,6 +111,8 @@ def apply(job, event, events):
         item.update(acknowledged=True, resolution=event["resolution"])
     elif action == "stopped":
         _require(job["state"] in STOPPING, "stop_required")
+        if job.get("stage_worker_reported"):
+            _require(event["workers"] == "ended", "workers_unverified")
         if "worker_states" in job:
             # Neither a launch nor a late report awaiting the TP proves exit.
             evidence = tuple((slot, "unknown" if state in ("started", "late_ended") else state)

@@ -21,6 +21,7 @@ CONNECTION_ROUTING = 1
 _CONNECTION_RECOVERY = {"mailbox": ("status", "stop", "ack"),
                         "connect": ("status", "revoke"),
                         "session": ("check", "status", "updates", "read-update", "ack-update",
+                                    "stage-status", "stage-stop", "stage-collect",
                                     "receive-stop", "confirm-worker", "confirm-stop")}
 
 

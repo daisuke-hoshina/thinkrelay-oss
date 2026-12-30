@@ -303,7 +303,7 @@ def _codex(case, flags, expected_mcp, expected_sources, baseline):
                     return event["result"]
             raise AssertionError((case, method))
 
-        call(1, "initialize", clientInfo=dict(name="thinkrelay", version="1.0.0b1"),
+        call(1, "initialize", clientInfo=dict(name="thinkrelay", version="1.0.0b7"),
              capabilities=dict(experimentalApi=True))
         send(method="initialized")
         state = call(2, "config/read", cwd=str(repo), includeLayers=True)

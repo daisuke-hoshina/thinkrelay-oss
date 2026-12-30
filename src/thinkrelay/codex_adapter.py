@@ -96,6 +96,7 @@ class _Server:
         self.turn = None
         self.answer = None
         self.complete = False
+        self.tool_uses = 0
 
     def _wait(self, reading):
         left = self.deadline - time.monotonic()
@@ -146,6 +147,11 @@ class _Server:
         _require(identifier(value) and (self.turn is None or self.turn == value), "wrong_turn")
         self.turn = value
 
+    def _observe_item(self, item):
+        if item["type"] not in ("userMessage", "reasoning", "agentMessage"):
+            self.tool_uses += 1
+            raise Hold("tool_attempt", "codex")
+
     def event(self, msg, *, pending=False):
         method, params = msg.get("method"), msg.get("params")
         _require("id" not in msg and "result" not in msg and "error" not in msg
@@ -192,7 +198,7 @@ class _Server:
             if method == "turn/completed":
                 _require(turn["status"] == "completed" and self.answer is not None, "turn_failed")
                 for item in turn.get("items", []):
-                    _require(item["type"] in ("userMessage", "reasoning", "agentMessage"), "tool_attempt")
+                    self._observe_item(item)
                 self.complete = True
             else:
                 _require(turn.get("status") == "inProgress", "turn_failed")
@@ -200,7 +206,7 @@ class _Server:
         self._bind_turn(params.get("turnId"))
         if method in ("item/started", "item/completed"):
             item = params["item"]
-            _require(item["type"] in ("userMessage", "reasoning", "agentMessage"), "tool_attempt")
+            self._observe_item(item)
             if method == "item/completed" and item["type"] == "agentMessage":
                 if item.get("phase") != "commentary":
                     _require(item.get("phase") in (None, "final_answer") and self.answer is None)
@@ -340,7 +346,7 @@ def exchange(*, model: str, effort: str, run_id: str, receive) -> dict:
             confirm_observation(dict(vendor="OpenAI", model=model, effort=effort), run_id=run_id,
                                 begin_ns=begin, end_ns=end, records=records, minimum="thread")
             return dict(output=output, session_digest=sha256(server.thread.encode()).hexdigest(),
-                        begin_ns=begin, end_ns=end, records=records)
+                        begin_ns=begin, end_ns=end, records=records, tool_uses=server.tool_uses)
     except (OSError, KeyError, TypeError, AttributeError, ValueError, OverflowError, RecursionError):
         if receiving:
             raise

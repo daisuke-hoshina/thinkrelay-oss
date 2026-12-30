@@ -3,9 +3,11 @@
 **One thinking partner. An orchestra of AI agents.**  
 [日本語](README.ja.md) · [Start a project](QUICKSTART.md) · [Security](SECURITY.md) · [Build and test](CONTRIBUTING.md)
 
-ThinkRelay connects the conversation where you make decisions to the agents doing the work. A **Thinking Partner** agrees on a task with you. A **Hub** splits it among **Spokes** and collects their results. An independent **Reviewer** can check a fixed candidate in the managed workflow.
+You agree on a goal and acceptance criteria with your **Thinking Partner**. The **Hub** plans and integrates the change. It assigns implementation, independent tests and an evaluation to three **Spokes**. After both checks pass, a separate **Reviewer** examines the fixed candidate. The Thinking Partner evaluates the result with you.
 
-**v1.0.0-beta.1** · Linux, Python 3.12+, Git. Single user, one host, local filesystem. Tested on Ubuntu. The Python package version is `1.0.0b1`. Interfaces and on-disk formats can change. Most CLI help and the generated Hub guide are in Japanese.
+See [section 10 of the guide](QUICKSTART.md) for an offline comparison and the Python API. Live delegation needs a trusted Thinking Partner integration and an explicitly approved stage.
+
+**v1.0.0-beta.7 prerelease** · Linux, Python 3.12+, Git. Single user, one host, local filesystem. Tested on Ubuntu. The Python package version is `1.0.0b7`. Interfaces and on-disk formats can change. Most CLI help and the generated Hub guide are in Japanese.
 
 ## Try the offline demo
 
@@ -23,9 +25,9 @@ With the release files in one folder, compare their SHA-256 digests against a tr
 
 ```sh
 sha256sum -c SHA256SUMS
-python3 -IBS thinkrelay-install.pyz --prefix "$HOME/.thinkrelay-beta1" --plan
-python3 -IBS thinkrelay-install.pyz --prefix "$HOME/.thinkrelay-beta1"
-TR="$HOME/.thinkrelay-beta1/bin/thinkrelay"
+python3 -IBS thinkrelay-install.pyz --prefix "$HOME/.thinkrelay-beta7" --plan
+python3 -IBS thinkrelay-install.pyz --prefix "$HOME/.thinkrelay-beta7"
+TR="$HOME/.thinkrelay-beta7/bin/thinkrelay"
 "$TR" --version
 "$TR" upgrade --check
 "$TR" benchmark
@@ -39,6 +41,8 @@ Use a fresh prefix outside Git. Leave earlier development installations and acti
 |---|---|
 | Watch the Hub and Spokes | Open a local Claude Desktop Code conversation yourself. Connect a local Codex session as Thinking Partner. Inspect the Hub conversation and its background tasks. See the [connection guide](QUICKSTART.md). |
 | Reuse an approval on Desktop | One approved request can authorize two parallel text proposals, a Python implementation and independent unittest tests. The Spokes use no tools. The Hub uses local relay commands. A trusted Thinking Partner integration is required to send approved requests. |
+| Delegate a development stage (experimental) | Prepare a fresh pair with `session prepare --stage`. A trusted TP integration can bind multiple file submissions, offline CPU checks, bounded local jobs and review to one explicit decision. [Scope and limitations](QUICKSTART.md). See section 10 for the three-Spoke workflow. |
+| Request an independent Codex review (experimental) | With a fresh stage pair, a trusted local TP can send the approved files to a separate vendor after all checks pass. The Hub can track the verdict. Only a simulated external reviewer has been tested. |
 | Run an automated team | The separate managed CLI workflow supports explicit models and effort by task, cross-vendor review, isolated checks and recovery. Real execution has additional requirements. Start with `hub check` and review [the boundaries](SECURITY.md). |
 | Inspect a recorded run | Use the read-only `watch` command for recorded stages. It does not attach to a vendor's live conversation. |
 

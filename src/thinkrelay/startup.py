@@ -5,12 +5,15 @@ import os
 from .hub_prompt import select_language, startup_prompt
 
 
-def prompt_details(*, explicit=None, conversation=None, tp_approval=False):
+def prompt_details(*, explicit=None, conversation=None, tp_approval=False, stage=False):
     locale = os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG")
     language = select_language(explicit=explicit, saved=os.getenv("THINKRELAY_LANG"),
                                conversation=conversation, locale=locale)
     text = startup_prompt(language)
-    if tp_approval:
+    if stage:
+        text = ("このフォルダの CLAUDE.md に従い、工程専用の Hub として受信を開始してください。"
+                if language == "ja" else "Follow CLAUDE.md and start listening as the stage Hub.")
+    elif tp_approval:
         text += ("。この接続では、私がTPで個別に承認したツール不要のPython実装案と独立テスト案の"
                  "2担当に限り、承認記録を照合して進めてください。"
                  if language == "ja" else
@@ -20,7 +23,9 @@ def prompt_details(*, explicit=None, conversation=None, tp_approval=False):
                 requires_prepared_folder=True, launch_authorized=False)
 
 
-def guide(*, explicit=None, conversation=None):
+def guide(*, explicit=None, conversation=None, stage=False):
+    if stage:
+        return (prompt_details(explicit=explicit, conversation=conversation, stage=True)["text"] + "\n").encode()
     prompt = prompt_details(explicit=explicit, conversation=conversation)
     alternative = prompt_details(explicit=prompt["language"], tp_approval=True)["text"]
     if prompt["language"] == "ja":

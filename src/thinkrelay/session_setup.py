@@ -78,6 +78,9 @@ def _inspect(root, data, config, sessions, session):
         joined, jobs, _, _ = mailbox._snapshot(journal, pair)
         info["outstanding"] += sum(job["state"] not in direct_sync.CLOSED for job in jobs.values())
         info["direct_supported"] = direct_sync.supported(joined)
+        if setup.get("stage"):
+            info["stage_holds"] = {rid: j["stage_hold"] for rid, j in jobs.items()
+                                   if "stage_hold" in j and j["state"] not in direct_sync.CLOSED}
     hub = roles[_HUB]
     parent = hub.get("manual_parent")
     alive = manual_session.alive(parent)
@@ -97,7 +100,7 @@ def _inspect(root, data, config, sessions, session):
     return info, owner
 
 
-def _publish(root, data, config, sessions, check, session, prompt, tp_approval):
+def _publish(root, data, config, sessions, check, session, prompt, tp_approval, stage):
     """Only publish the new pair's invitation after the complete folder is durable.
 
     The exclusive registry lock spans the journal inspection and this replacement.
@@ -115,10 +118,13 @@ def _publish(root, data, config, sessions, check, session, prompt, tp_approval):
     record = connect._update(data, config, False, "register", dict(request, approval=plan["approval"]))
     registration = record["registration_id"]
     invite = _invite(project, registration)
-    folder, stamp = session_folder.create(root, sessions, project, invite, prompt["language"])
+    folder, stamp = session_folder.create(root, sessions, project, invite, prompt["language"], stage=stage)
     _create(sessions, "partner-" + invite, key.encode())
     data["manual_setup"] = dict(partner=registration, stamp=stamp, language=prompt["language"],
                                 tp_approval=tp_approval)
+    if stage:
+        data["manual_setup"].update(stage=True, stage_version=2, experiment_version=1, long_job_version=1,
+                                    codex_review_version=1)
     if deployment is not None:
         data["manual_setup"]["deployment"] = deployment
     check()
@@ -130,7 +136,7 @@ def _publish(root, data, config, sessions, check, session, prompt, tp_approval):
     return dict(state="prepared", outstanding=0, hub_folder=str(folder))
 
 
-def _step(root, action, project_id, lang, conversation_lang, tp_approval):
+def _step(root, action, project_id, lang, conversation_lang, tp_approval, stage=False):
     with connect._registry(root, write=action in ("prepare", "reconnect"),
                            new_connection=action != "status") as context:
         data, config, stopped, sessions, check = context
@@ -146,6 +152,8 @@ def _step(root, action, project_id, lang, conversation_lang, tp_approval):
         op = "reconnect" if action == "reconnect" else "prepare"
         reason = plan_session(operation=op, project_match=True, stopped=False, owner_match=True,
                               verified=True, state=info["state"], outstanding=info["outstanding"])
+        if data.get("manual_setup", {}).get("stage"):
+            info["stage"] = True
         if reason == "reconcile_first":
             return _report(reason, **info), owner
         if action == "accept":
@@ -155,12 +163,17 @@ def _step(root, action, project_id, lang, conversation_lang, tp_approval):
                 return _report("hub_not_ready", **info), None
         if reason in ("create", "replace_expired") and action in ("prepare", "reconnect"):
             prompt = prompt_details(explicit=lang, conversation=conversation_lang, tp_approval=tp_approval)
-            info = _publish(root, data, config, sessions, check, session, prompt, tp_approval)
+            info = _publish(root, data, config, sessions, check, session, prompt, tp_approval, stage)
+        if stage or tp_approval:
+            require(data.get("manual_setup", {}).get("stage", False) == stage, "new_connection_required")
+        if data.get("manual_setup", {}).get("stage"):
+            info["stage"] = True
         if "joining" in info:
             return _report("accept_required" if info["joining"] else "finish_hub_start", **info), None
         if info["state"] == "prepared":
             setup = data["manual_setup"]
-            info["hub_prompt"] = prompt_details(explicit=setup["language"], tp_approval=setup["tp_approval"])
+            info["hub_prompt"] = prompt_details(explicit=setup["language"], tp_approval=setup["tp_approval"],
+                                                stage=setup.get("stage", False))
             return _report(reason, clear=True, next_step="open_hub", **info), None
         if info["state"] == "connected":
             return _report(reason, clear=True, next_step="check", **info), owner
@@ -169,10 +182,11 @@ def _step(root, action, project_id, lang, conversation_lang, tp_approval):
         return _report(reason, **info), None
 
 
-def manage(root, action, project_id=None, *, lang=None, conversation_lang=None, tp_approval=False):
+def manage(root, action, project_id=None, *, lang=None, conversation_lang=None, tp_approval=False, stage=False):
     try:
+        require(type(stage) is bool and not (tp_approval and stage), "invalid_mode")
         require(action in ("prepare", "status", "accept", "reconnect"), "invalid_action")
-        report, owner = _step(root, action, project_id, lang, conversation_lang, tp_approval)
+        report, owner = _step(root, action, project_id, lang, conversation_lang, tp_approval, stage)
         if report is not None:
             return report
         # Only the originating TP can join. A crash between these idempotent steps

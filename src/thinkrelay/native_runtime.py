@@ -126,7 +126,7 @@ def _delivery(tool, process, session, project_id, verify_session):
 
 
 def _initialize(server):
-    server.call("initialize", clientInfo=dict(name="thinkrelay", version="1.0.0b1"),
+    server.call("initialize", clientInfo=dict(name="thinkrelay", version="1.0.0b7"),
                 capabilities=dict(experimentalApi=True))
     server.send(method="initialized")
 

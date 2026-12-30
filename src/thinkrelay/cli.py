@@ -78,7 +78,7 @@ def _prompt_options(parser):
 
 def _arguments(argv):
     parser = _Parser(prog="thinkrelay", allow_abbrev=False)
-    parser.add_argument("--version", action="version", version="ThinkRelay 1.0.0b1")
+    parser.add_argument("--version", action="version", version="ThinkRelay 1.0.0b7")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("install", help="ローカルの wheel を専用領域に導入", allow_abbrev=False)
     commands.add_parser("upgrade", help="管理版の更新を確認・計画・適用", allow_abbrev=False)
@@ -153,7 +153,10 @@ def _arguments(argv):
     readiness = sessions.add_parser(
         "check", help="個別承認を受ける前に接続と未回収件数を確認（送信なし）", allow_abbrev=False)
     readiness.add_argument("--project-id", action="append", required=True)
-    for op, help_text in (("updates", "Hub への直接指示と停止の状態を確認"),
+    for op, help_text in (("stage-status", "工程の担当と回収状況を確認"),
+                          ("stage-stop", "工程の承認を撤回して停止を要求"),
+                          ("stage-collect", "固定候補を照合し工程報告を一度だけ回収"),
+                          ("updates", "Hub への直接指示と停止の状態を確認"),
                           ("read-update", "指定した通知の要約と照合値を読む"),
                           ("ack-update", "標準入力の照合値と確認結果で通知を受領"),
                           ("receive-stop", "Hub からの停止連絡だけを受領"),
@@ -177,6 +180,8 @@ def _arguments(argv):
         step.add_argument("--project-id", action="append", default=argparse.SUPPRESS)
         if op in ("prepare", "reconnect"):
             _prompt_options(step)
+            step.add_argument("--stage", action="append_const", const=True, default=argparse.SUPPRESS,
+                              help="新しい工程委任専用の招待を準備（工程承認なし）")
             step.add_argument("--tp-approval", action="append_const", const=True, default=argparse.SUPPRESS,
                               help="TP での個別承認を照合する初回プロンプトを表示（依頼の承認なし）")
     peer = actions.add_parser("probe", help="オフラインの検査用受信者を照合", allow_abbrev=False)
@@ -443,6 +448,14 @@ def main(argv=None) -> int:
             return 0
         if command == "session":
             from .direct_commands import TP_ACTIONS, tp_update
+            if args["action"].startswith("stage-"):
+                from .session_setup import partner
+                from .stage import partner_command
+                root = Path.cwd()
+                actor = partner(root, args["project_id"])
+                stage_report = partner_command(root, actor, args["action"], args["request_id"])
+                print(json.dumps(stage_report))
+                return 2 if stage_report.get("hold") else 0
             if args["action"] in TP_ACTIONS:
                 from .session_setup import partner
                 root = Path.cwd()
